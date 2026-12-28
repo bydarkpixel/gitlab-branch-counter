@@ -30,6 +30,7 @@ branch-counter:
     entrypoint: ['']
   inherit:
     default: [tags]
+  timeout: 10 minutes
   variables:
     GIT_STRATEGY: none
     BRANCH_COUNTER_START: '$[[ inputs.start ]]'
