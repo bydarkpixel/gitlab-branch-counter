@@ -69,6 +69,7 @@ branch-counter:
           for required in CI_SERVER_URL CI_PROJECT_PATH CI_PIPELINE_ID; do
               eval "[ -n \"\${$required:-}\" ]" || fail "$required is not set. Run this in GitLab CI."
           done
+          CI_COMMIT_SHA=${CI_COMMIT_SHA:-}
           is_number "$CI_PIPELINE_ID" || fail 'CI_PIPELINE_ID is not a number.'
 
           start=${BRANCH_COUNTER_START:-1}
@@ -96,13 +97,14 @@ branch-counter:
           git check-ref-format "refs/heads/$store" || fail 'the input "counter-branch" is not a valid branch name.'
           [ "$store" != "$branch" ] || fail "\"$store\" holds the counters and cannot have a counter itself."
 
-          # The readable part may repeat between branches ("A/b", "a-b"); the hash of the exact name cannot.
-          slug=$(printf '%s' "$branch" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | cut -c1-50 | sed 's/^-*//')
-          file=counters/${slug:-branch}-$(printf '%s' "$branch" | git hash-object --stdin)
-
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
-          git init -q --bare "$work/git"
+          # A repository with SHA-256 has longer hashes and accepts only the same kind of commit.
+          if [ "${#CI_COMMIT_SHA}" -eq 64 ]; then
+              git init -q --bare --object-format=sha256 "$work/git"
+          else
+              git init -q --bare --object-format=sha1 "$work/git"
+          fi
 
           # The token reaches git through the environment, never through the URL or the command line.
           if [ -n "${BRANCH_COUNTER_TOKEN:-}" ]; then
@@ -123,6 +125,10 @@ branch-counter:
           counter_git() {
               git --git-dir="$work/git" "$@"
           }
+
+          # The readable part may repeat between branches ("A/b", "a-b"); the hash of the exact name cannot.
+          slug=$(printf '%s' "$branch" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | cut -c1-50 | sed 's/^-*//')
+          file=counters/${slug:-branch}-$(printf '%s' "$branch" | counter_git hash-object --stdin)
 
           remote_git() {
               # shellcheck disable=SC2016
