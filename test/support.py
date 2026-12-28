@@ -36,6 +36,8 @@ class Result:
 
 
 class CounterTestCase(unittest.TestCase):
+    object_format = 'sha1'
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -51,7 +53,9 @@ class CounterTestCase(unittest.TestCase):
             'GIT_CONFIG_NOSYSTEM': '1',
         }
 
-        self.git('init', '-q', '--bare', str(self.server), repository=None)
+        self.git(
+            'init', '-q', '--bare', '--object-format=' + self.object_format, str(self.server), repository=None
+        )
         self.git('config', 'receive.advertisePushOptions', 'true')
 
     def git(self, *arguments, repository='server', input=None):
@@ -87,6 +91,7 @@ class CounterTestCase(unittest.TestCase):
             CI_PROJECT_ID='7',
             CI_PROJECT_DIR=str(job),
             CI_PIPELINE_ID=str(pipeline),
+            CI_COMMIT_SHA='a' * (64 if self.object_format == 'sha256' else 40),
         )
 
         if branch is not None:
