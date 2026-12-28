@@ -19,7 +19,7 @@ Add to `.gitlab-ci.yml`:
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/bydarkpixel/gitlab-branch-counter/v0.1.0/templates/branch-counter.yml
+  - remote: https://raw.githubusercontent.com/bydarkpixel/gitlab-branch-counter/v0.1.1/templates/branch-counter.yml
 ```
 
 You need GitLab 17.0 or newer and a runner that can run a container image.
@@ -56,7 +56,7 @@ package:
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/bydarkpixel/gitlab-branch-counter/v0.1.0/templates/branch-counter.yml
+  - remote: https://raw.githubusercontent.com/bydarkpixel/gitlab-branch-counter/v0.1.1/templates/branch-counter.yml
     inputs:
       start: 500
 ```
@@ -147,6 +147,10 @@ python3 -B -m unittest discover -s test           # real git, repositories on yo
 TEST_SHELL=dash python3 -B -m unittest discover -s test
 shellcheck -s sh src/branch-counter.sh scripts/build.sh
 ```
+
+## Help
+
+Questions and bugs: [open an issue](https://github.com/bydarkpixel/gitlab-branch-counter/issues). If you want somebody to set this up for you, write to [DarkPixel](https://dark-pixel.com).
 
 ## License
 
