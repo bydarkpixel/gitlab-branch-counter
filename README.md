@@ -41,7 +41,7 @@ build:
     - echo "Building version 1.4.$BUILD_NUMBER"
 ```
 
-A job with `needs` gets the variable only if the counter job is in the list:
+A job with `needs` or `dependencies` gets the variable only if the counter job is in the list. With `dependencies: []` it gets nothing:
 
 ```yaml
 package:
@@ -63,7 +63,7 @@ include:
 
 ### Set a counter by hand
 
-Open the branch `build-counters` in GitLab. Each file in `counters/` belongs to one branch, and its name starts with the name of that branch:
+Open the branch `build-counters` in GitLab. Each file in `counters/` belongs to one branch, and its second line is the exact name of that branch. The file name starts with the name too, as far as it has letters `a-z` and digits:
 
 ```
 # "last" is the last number used on this branch. Edit it to move the counter.
@@ -92,7 +92,7 @@ It inherits only `tags` from your `default:` section, so your `before_script`, `
 | `start` | `1` | the first number of a branch without a counter |
 | `counter-branch` | `build-counters` | the branch that keeps the counters, made by the first job |
 | `variable` | `BUILD_NUMBER` | the name of the variable for later jobs |
-| `stage` | `.pre` | the stage of the counter job |
+| `stage` | `.pre` | the stage of the counter job; it has to run before the jobs that use the number |
 | `image` | `alpine/git:v2.54.1` | an image with git and a POSIX shell, for example from your own registry |
 | `attempts` | `30` | how often to try when other pipelines take numbers at the same moment |
 
@@ -130,6 +130,7 @@ The job does not clone your repository. It only reads and writes `build-counters
 - Anyone who may push to `build-counters` can change the numbers. If you protect the branch, allow everyone who runs pipelines to push to it, or the job fails for them. A wildcard rule for protected branches can match it too.
 - A CI/CD variable called `BUILD_NUMBER` in the project or group wins over the number of this job.
 - The dotenv variable is not available in `rules` or `workflow`.
+- With another `stage` than `.pre`, the counter job alone is enough for a merge request pipeline, so you may get pipelines that you did not have before. `workflow:rules` can stop them.
 - A project with only `.pre` and `.post` jobs gets no pipeline. You need at least one job in another stage.
 - The commit has `[skip ci]` and is pushed with `ci.skip`. [Pipeline execution policies](https://docs.gitlab.com/user/application_security/policies/pipeline_execution_policies/) can override this for a push with an access token.
 - [Push rules](https://docs.gitlab.com/user/project/repository/push_rules/) can reject the commit. Its author is `branch-counter`; set `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME` and `GIT_COMMITTER_EMAIL` to change it. The commits are not signed, so it does not work with "Reject unsigned commits".
