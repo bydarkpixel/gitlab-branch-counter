@@ -85,7 +85,8 @@ branch_counter() (
 
     remote_git() {
         # shellcheck disable=SC2016
-        counter_git -c core.hooksPath=/dev/null -c credential.helper= \
+        counter_git -c core.hooksPath=/dev/null -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 \
+            -c credential.helper= \
             -c 'credential.helper=!f() { test "$1" = get && printf "username=%s\npassword=%s\n" "$BRANCH_COUNTER_USER" "$BRANCH_COUNTER_PASSWORD"; }; f' \
             "$@" 2> "$work/error"
     }

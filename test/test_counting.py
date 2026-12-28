@@ -180,6 +180,10 @@ class RejectedPushTest(CounterTestCase):
         self.number()
 
         self.assertEqual(options.read_text(), 'ci.skip\n')
+        # Git waits without end for a server that does not answer.
+        for line in arguments.read_text().splitlines():
+            if str(self.directory / 'group') in line or 'file://' in line:
+                self.assertIn('http.lowSpeedTime=30', line)
         self.assertIn('[skip ci]', self.git('log', '-1', '--format=%s', 'build-counters'))
         pushes = [line for line in arguments.read_text().splitlines() if ' push ' in line]
         self.assertEqual(len(pushes), 1)
