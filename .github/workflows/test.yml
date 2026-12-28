@@ -1,0 +1,38 @@
+name: test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck -s sh src/branch-counter.sh scripts/build.sh
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shell: [dash, bash -o pipefail, busybox sh]
+        python: ['3.9', '3.13']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y busybox
+      - run: python -B -m unittest discover -s test -v
+        env:
+          TEST_SHELL: ${{ matrix.shell }}
+
+  image:
+    # The same image as the default of the template, so its git and BusyBox tools are tested too.
+    runs-on: ubuntu-latest
+    container: alpine/git:v2.54.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: apk add --no-cache python3
+      - run: python3 -B -m unittest discover -s test -v
