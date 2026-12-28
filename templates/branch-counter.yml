@@ -95,6 +95,23 @@ branch-counter:
           fi
           [ -n "$branch" ] || fail 'this pipeline has no branch (tag or detached ref), so it has no counter.'
 
+          make_slug() {
+              printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//'
+          }
+
+          # The runner replaces "$NAME" inside a branch name with the variable NAME, which can be a secret.
+          # CI_COMMIT_REF_SLUG is made by GitLab from the real name, so a different slug gives this away.
+          if [ -n "${CI_COMMIT_REF_SLUG+set}" ]; then
+              real_slug=$(make_slug "$CI_COMMIT_REF_SLUG")
+              case $(make_slug "$branch") in
+                  "$real_slug") ;;
+                  "$real_slug"*) [ "${#branch}" -gt 63 ] || wrong_name=yes ;;
+                  *) wrong_name=yes ;;
+              esac
+              [ -z "${wrong_name:-}" ] ||
+                  fail 'the runner changed the name of this branch. Rename the branch: "$" in a name does not work here.'
+          fi
+
           git check-ref-format "refs/heads/$store" || fail 'the input "counter-branch" is not a valid branch name.'
           [ "$store" != "$branch" ] || fail "\"$store\" holds the counters and cannot have a counter itself."
 
