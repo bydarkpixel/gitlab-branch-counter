@@ -1,6 +1,7 @@
 """Runs the script exactly as GitLab gets it, against bare repositories on this computer."""
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -19,6 +20,11 @@ def script_from_template():
     end = lines.index('  artifacts:')
 
     return '\n'.join(line[6:] for line in lines[start:end]) + '\n'
+
+
+def gitlab_slug(name):
+    """The same steps as Gitlab::Utils.slugify."""
+    return re.sub(r'[^a-z0-9]', '-', name.lower())[:63].strip('-')
 
 
 class Result:
@@ -96,6 +102,11 @@ class CounterTestCase(unittest.TestCase):
 
         if branch is not None:
             environment['CI_COMMIT_BRANCH'] = branch
+
+        source = variables.get('CI_MERGE_REQUEST_SOURCE_BRANCH_NAME', branch)
+
+        if source is not None:
+            environment['CI_COMMIT_REF_SLUG'] = gitlab_slug(source)
 
         environment.update({name: str(value) for name, value in variables.items()})
         process = subprocess.Popen(

@@ -121,6 +121,8 @@ The job does not clone your repository. It only reads and writes `build-counters
 
 ## Good to know
 
+- A branch name with `$` does not work, and the job fails. The runner replaces `$NAME` in the branch name with the variable `NAME`, so a secret could end up in the counter branch. The job can check only the first 63 characters of a name.
+- The job stops after 10 minutes. Set `timeout` on `branch-counter` to change it.
 - A failed or cancelled pipeline keeps its number. Numbers only go up, but not every number becomes a release.
 - Each file remembers the last 1000 pipelines of its branch. If you retry the counter job of an older pipeline, it gets a new number.
 - A branch that is deleted and created again continues its old counter. Delete its file to start again. If you delete `build-counters`, all counters start again.

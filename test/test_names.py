@@ -1,4 +1,4 @@
-from support import CounterTestCase
+from support import CounterTestCase, gitlab_slug
 
 NAMES = [
     'main',
@@ -49,6 +49,37 @@ class BranchNameTest(CounterTestCase):
 
         self.assertEqual(list(self.directory.rglob('pwned')), [])
         self.assertNotIn('@', self.git('log', '--format=%s', 'build-counters'))
+
+
+class ReplacedNameTest(CounterTestCase):
+    def test_a_name_that_the_runner_filled_with_a_secret_is_not_saved_or_shown(self):
+        cases = [
+            ('fix-$DEPLOY_KEY', 'fix-hunter2'),
+            ('fix-$EMPTY', 'fix-'),
+            ('$DEPLOY_KEY', 'hunter2'),
+            ('ветка-$DEPLOY_KEY', 'ветка-hunter2'),
+            ('fix-$DEPLOY_KEY', 'fix-' + 'hunter2' * 20),
+        ]
+
+        for real, replaced in cases:
+            for variables in ({}, {'CI_MERGE_REQUEST_SOURCE_BRANCH_NAME': replaced, 'CI_MERGE_REQUEST_SOURCE_PROJECT_ID': 7}):
+                with self.subTest(real=real, merge_request=bool(variables)):
+                    result = self.run_counter(
+                        None if variables else replaced, CI_COMMIT_REF_SLUG=gitlab_slug(real), **variables
+                    )
+
+                    self.assertNotEqual(result.code, 0)
+                    self.assertIn('Rename the branch', result.output)
+                    self.assertNotIn('hunter2', result.output)
+                    self.assertIsNone(result.report)
+                    self.assertEqual(self.branches(), [])
+
+
+class Sha256Test(CounterTestCase):
+    object_format = 'sha256'
+
+    def test_a_repository_with_sha256_counts_too(self):
+        self.assertEqual([self.number(), self.number(), self.number('other')], [1, 2, 1])
 
 
 class PipelineKindTest(CounterTestCase):
